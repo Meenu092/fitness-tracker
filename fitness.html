@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Campus Fitness Tracker — Single File</title>
+  <style>
+    :root{
+      --bg-0:#071025;
+      --bg-1:#071226;
+      --card:#0f172433;
+      --muted:#98a6b3;
+      --accent:#34d399;
+      --accent-2:#0ea5a4;
+      --danger:#ef4444;
+      --glass: rgba(255,255,255,0.03);
+      --radius:14px;
+      --shadow: 0 8px 30px rgba(2,6,23,0.6);
+      --max-width:1100px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg-0),var(--bg-1));color:#e6eef6;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+    .container{max-width:var(--max-width);margin:20px auto;padding:18px;display:grid;grid-template-columns: 1fr 340px;gap:18px}
+    header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:12px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:800;color:#022a28;font-size:18px}
+    h1{margin:0;font-size:20px}
+    .sub{margin:0;color:var(--muted);font-size:13px}
+    nav{display:flex;gap:8px;flex-wrap:wrap}
+    .tab{padding:8px 12px;border-radius:10px;background:transparent;border:none;color:var(--muted);cursor:pointer;font-weight:600}
+    .tab.active{background:linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));color:#dff6ef}
+
+    main.card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+    aside.card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+    .stat{background:var(--card);padding:12px;border-radius:12px}
+    .stat .label{color:var(--muted);font-size:13px}
+    .stat .value{font-size:20px;font-weight:800;margin-top:6px}
+
+    .card-section{background:var(--card);padding:12px;border-radius:12px;margin-bottom:12px}
+    .muted{color:var(--muted)}
+    form.row{display:grid;grid-template-columns:1fr 110px 140px;gap:8px}
+    input.input, select.input{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:10px;color:inherit;outline:none}
+    button.btn{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;padding:10px 12px;border-radius:10px;color:#042a28;font-weight:700;cursor:pointer}
+    button.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+    button.btn.danger{background:var(--danger);color:white}
+
+    ul.activity{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+    li.act{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02))}
+    .act .meta{color:var(--muted);font-size:13px}
+    .small{font-size:13px;color:var(--muted)}
+
+    .chart-wrap{height:160px}
+    svg.line{width:100%;height:100%}
+    .bar-row{display:flex;gap:8px;align-items:flex-end;height:120px}
+
+    .profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .avatar-preview{width:100%;height:120px;border-radius:12px;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+    /* mobile responsive */
+    @media (max-width:980px){
+      .container{grid-template-columns:1fr;padding:14px}
+      aside.card{order:2}
+      .grid-3{grid-template-columns:repeat(2,1fr)}
+      form.row{grid-template-columns:1fr 100px;grid-auto-rows:auto}
+    }
+    @media (max-width:520px){
+      .grid-3{grid-template-columns:1fr}
+      form.row{grid-template-columns:1fr}
+    }
+
+    /* small helpers */
+    .flex{display:flex;align-items:center;gap:10px}
+    .right{margin-left:auto}
+    .mutebtn{background:transparent;border:1px solid rgba(255,255,255,0.02);padding:8px;border-radius:8px;color:var(--muted);cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="container" id="app">
+    <header>
+      <div class="brand">
+        <div class="logo">FT</div>
+        <div>
+          <h1>Campus Fitness Tracker</h1>
+          <p class="sub">A responsive single-file demo — HTML/CSS/JS (localStorage)</p>
+        </div>
+      </div>
+
+      <nav id="tabs">
+        <button class="tab active" data-tab="dashboard">Dashboard</button>
+        <button class="tab" data-tab="activities">Activities</button>
+        <button class="tab" data-tab="analytics">Analytics</button>
+        <button class="tab" data-tab="profile">Profile</button>
+      </nav>
+    </header>
+
+    <!-- main content -->
+    <main class="card" id="main">
+      <!-- Dashboard -->
+      <section id="dashboard">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+          <div style="display:flex;gap:12px;align-items:center">
+            <div style="width:72px;height:72px;border-radius:12px;background:linear-gradient(90deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:800;color:#042a28" id="miniAvatar">FT</div>
+            <div>
+              <div style="font-size:20px;font-weight:800" id="greeting">Hey, Student</div>
+              <div class="muted">Keep your streak going — small steps win races</div>
+            </div>
+          </div>
+          <div class="right">
+            <button class="btn" id="gotoAdd">Add Activity</button>
+          </div>
+        </div>
+
+        <div class="grid-3" id="statsRow">
+          <div class="stat">
+            <div class="label">Total Minutes</div>
+            <div class="value" id="totalMinutes">0 min</div>
+          </div>
+          <div class="stat">
+            <div class="label">Total Calories</div>
+            <div class="value" id="totalCalories">0 kcal</div>
+          </div>
+          <div class="stat">
+            <div class="label">Sessions</div>
+            <div class="value" id="totalSessions">0</div>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div style="font-weight:700">Last 7 days</div>
+            <div class="small muted">Minutes per day</div>
+          </div>
+          <div class="chart-wrap" id="lineWrap"></div>
+        </div>
+      </section>
+
+      <!-- Activities -->
+      <section id="activities" style="display:none">
+        <h3 style="margin-top:0">Add Activity</h3>
+        <form id="addForm" class="row" autocomplete="off">
+          <select id="atype" class="input">
+            <option>Run</option><option>Walk</option><option>Cycle</option><option>Swim</option><option>Yoga</option><option>Strength</option>
+          </select>
+          <input id="minutes" class="input" type="number" min="1" placeholder="Minutes" value="30" />
+          <input id="adate" class="input" type="date" />
+          <div style="grid-column:1/-1;display:flex;gap:8px;margin-top:6px">
+            <button class="btn" type="submit">Add Activity</button>
+            <button id="clearAll" type="button" class="btn ghost">Clear All</button>
+            <select id="filter" class="input right" style="width:160px">
+              <option value="all">All</option><option>Run</option><option>Walk</option><option>Cycle</option><option>Swim</option><option>Yoga</option><option>Strength</option>
+            </select>
+          </div>
+        </form>
+
+        <div class="card-section">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div style="font-weight:700">Activities</div>
+            <div class="small muted">Export copies JSON to clipboard • Duplicate/ delete works</div>
+          </div>
+          <ul class="activity" id="activityList"></ul>
+        </div>
+      </section>
+
+      <!-- Analytics -->
+      <section id="analytics" style="display:none">
+        <h3 style="margin-top:0">Analytics</h3>
+
+        <div class="card-section" style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div style="font-weight:700">Weekly Activity</div>
+              <div class="small muted">Total minutes this week: <span id="weekTotal">0</span></div>
+            </div>
+            <div class="small muted">Quick glance</div>
+          </div>
+          <div style="margin-top:12px">
+            <div class="bar-row" id="barChart"></div>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div style="font-weight:700">Insights</div>
+          <ul style="margin-top:8px;color:var(--muted)">
+            <li id="mostActive">Most active day: -</li>
+            <li id="avgSession">Average session length: 0 min</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Profile -->
+      <section id="profile" style="display:none">
+        <h3 style="margin-top:0">Profile</h3>
+        <div class="card-section profile-grid">
+          <div>
+            <label class="small muted">Name</label>
+            <input id="pname" class="input" type="text" value="Student" />
+            <label class="small muted" style="margin-top:8px">Weight (kg)</label>
+            <input id="pweight" class="input" type="number" value="65" />
+            <label class="small muted" style="margin-top:8px">Height (cm)</label>
+            <input id="pheight" class="input" type="number" value="170" />
+            <label class="small muted" style="margin-top:8px">Avatar URL</label>
+            <input id="pavatar" class="input" type="url" placeholder="https://..." />
+            <div style="margin-top:10px;display:flex;gap:8px">
+              <button id="saveProfile" class="btn">Save</button>
+              <button id="resetProfile" class="btn ghost" type="button">Reset</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;justify-content:center;align-items:center">
+            <div class="avatar-preview" id="avatarPreview"></div>
+            <div class="small muted" style="margin-top:8px">Profile preview</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Sidebar -->
+    <aside class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div class="small muted">Quick Add</div>
+          <div style="font-weight:700">Add fast</div>
+        </div>
+        <div class="small muted" id="nowTime">--</div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input id="qmin" class="input" placeholder="min" value="20" style="width:72px" />
+        <select id="qtype" class="input" style="flex:1">
+          <option>Run</option><option>Walk</option><option>Cycle</option>
+        </select>
+        <button class="btn" id="qadd">Add</button>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:12px">
+        <div style="flex:1">
+          <div class="small muted">Sessions</div>
+          <div style="font-weight:800" id="sideSessions">0</div>
+        </div>
+        <div style="flex:1">
+          <div class="small muted">Mins</div>
+          <div style="font-weight:800" id="sideMins">0</div>
+        </div>
+        <div style="flex:1">
+          <div class="small muted">Kcal</div>
+          <div style="font-weight:800" id="sideKcal">0</div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <div style="font-weight:700">Recent</div>
+        <div id="recentMini" style="margin-top:8px;color:var(--muted);display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+
+      <div style="margin-top:12px" class="small muted">Tip: Data saved locally in your browser with <code>localStorage</code>. Use 'Export' to copy activity JSON.</div>
+    </aside>
+  </div>
+
+  <script>
+  (function(){
+    // localStorage keys
+    const KEY_ACT = 'ft_acts_v2';
+    const KEY_PRO = 'ft_profile_v2';
+
+    // state
+    let activities = [];
+    let profile = { name:'Student', weight:65, height:170, avatar:'' };
+
+    // DOM refs
+    const tabs = document.querySelectorAll('.tab');
+    const sections = {
+      dashboard: document.getElementById('dashboard'),
+      activities: document.getElementById('activities'),
+      analytics: document.getElementById('analytics'),
+      profile: document.getElementById('profile')
+    };
+    const gotoAdd = document.getElementById('gotoAdd');
+    const addForm = document.getElementById('addForm');
+    const atype = document.getElementById('atype');
+    const minutes = document.getElementById('minutes');
+    const adate = document.getElementById('adate');
+    const filter = document.getElementById('filter');
+    const activityList = document.getElementById('activityList');
+
+    const totalMinutesEl = document.getElementById('totalMinutes');
+    const totalCaloriesEl = document.getElementById('totalCalories');
+    const totalSessionsEl = document.getElementById('totalSessions');
+
+    const lineWrap = document.getElementById('lineWrap');
+    const barChart = document.getElementById('barChart');
+    const weekTotalEl = document.getElementById('weekTotal');
+    const mostActiveEl = document.getElementById('mostActive');
+    const avgSessionEl = document.getElementById('avgSession');
+
+    const pname = document.getElementById('pname');
+    const pweight = document.getElementById('pweight');
+    const pheight = document.getElementById('pheight');
+    const pavatar = document.getElementById('pavatar');
+    const avatarPreview = document.getElementById('avatarPreview');
+    const miniAvatar = document.getElementById('miniAvatar');
+    const greeting = document.getElementById('greeting');
+
+    const nowTime = document.getElementById('nowTime');
+    const qmin = document.getElementById('qmin');
+    const qtype = document.getElementById('qtype');
+    const qadd = document.getElementById('qadd');
+
+    const sideSessions = document.getElementById('sideSessions'), sideMins = document.getElementById('sideMins'), sideKcal = document.getElementById('sideKcal');
+    const recentMini = document.getElementById('recentMini');
+
+    const clearAllBtn = document.getElementById('clearAll');
+
+    // initialize
+    function init(){
+      load();
+      adate.value = todayISO();
+      pavatar.addEventListener('input', updateAvatarPreview);
+      document.getElementById('saveProfile').addEventListener('click', saveProfile);
+      document.getElementById('resetProfile').addEventListener('click', resetProfile);
+      addForm.addEventListener('submit', handleAdd);
+      filter.addEventListener('change', renderActivityList);
+      clearAllBtn.addEventListener('click', handleClearAll);
+      gotoAdd.addEventListener('click', ()=> switchTab('activities'));
+      qadd.addEventListener('click', handleQuickAdd);
+      tabs.forEach(t=>t.addEventListener('click', ()=> switchTab(t.dataset.tab)));
+      document.addEventListener('keydown', (e)=> { if(e.key === 'Escape') switchTab('dashboard'); });
+
+      setInterval(()=> nowTime.textContent = new Date().toLocaleString(), 1000);
+      renderAll();
+    }
+
+    // storage
+    function load(){
+      const raw = localStorage.getItem(KEY_ACT);
+      activities = raw ? JSON.parse(raw) : [];
+      const pr = localStorage.getItem(KEY_PRO);
+      if(pr) profile = JSON.parse(pr);
+    }
+    function save(){
+      localStorage.setItem(KEY_ACT, JSON.stringify(activities));
+    }
+    function saveProfileToStorage(){
+      localStorage.setItem(KEY_PRO, JSON.stringify(profile));
+    }
+
+    // helpers
+    function todayISO(){ return new Date().toISOString().slice(0,10); }
+    function estimateCalories(type, durationMin, weightKg){
+      // MET-based rough estimate
+      const mets = { Walk:3.8, Run:9.8, Cycle:7.5, Swim:8.0, Yoga:3.0, Strength:6.0 };
+      const met = mets[type] || 5;
+      return Math.round(met * weightKg * (durationMin/60));
+    }
+
+    // tab switcher
+    function switchTab(name){
+      tabs.forEach(t=> t.classList.toggle('active', t.dataset.tab === name));
+      for(const s in sections) sections[s].style.display = (s===name)?'block':'none';
+      // optional focus controls
+      if(name === 'activities') minutes.focus();
+    }
+
+    // add activity
+    function handleAdd(e){
+      e.preventDefault();
+      const t = atype.value;
+      const d = parseInt(minutes.value,10);
+      const dt = adate.value || todayISO();
+      if(!d || d <= 0) { alert('Please enter minutes greater than 0'); return; }
+      const act = { id: Date.now(), type: t, duration: d, date: dt, calories: estimateCalories(t,d,profile.weight) };
+      activities.unshift(act);
+      save();
+      renderAll();
+      switchTab('dashboard');
+      addForm.reset();
+      minutes.value = 30;
+      adate.value = todayISO();
+    }
+
+    function handleQuickAdd(){
+      const d = parseInt(qmin.value,10);
+      if(!d || d <= 0) { alert('Enter minutes > 0'); return; }
+      const t = qtype.value;
+      const act = { id: Date.now(), type: t, duration: d, date: todayISO(), calories: estimateCalories(t,d,profile.weight) };
+      activities.unshift(act);
+      save();
+      renderAll();
+    }
+
+    // render activity list
+    function renderActivityList(){
+      const f = filter.value || 'all';
+      const list = activities.filter(a => f === 'all' ? true : a.type === f);
+      activityList.innerHTML = '';
+      if(list.length === 0){
+        activityList.innerHTML = '<div class="small muted">No activities yet. Add one!</div>';
+        return;
+      }
+      for(const a of list){
+        const li = document.createElement('li'); li.className = 'act';
+        li.innerHTML = `
+          <div>
+            <div style="font-weight:700">${escapeHtml(a.type)} · ${a.duration} min</div>
+            <div class="meta">${escapeHtml(a.date)} • ${a.calories} kcal</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="mutebtn copy">Export</button>
+            <button class="mutebtn dup">Dup</button>
+            <button class="mutebtn danger delete">Delete</button>
+          </div>
+        `;
+        // events
+        li.querySelector('.copy').addEventListener('click', ()=> navigator.clipboard?.writeText(JSON.stringify(a)).then(()=> alert('Copied activity JSON to clipboard')));
+        li.querySelector('.delete').addEventListener('click', ()=> {
+          if(!confirm('Delete this activity?')) return;
+          activities = activities.filter(x => x.id !== a.id);
+          save(); renderAll();
+        });
+        li.querySelector('.dup').addEventListener('click', ()=> {
+          const copy = {...a, id: Date.now()}; activities.unshift(copy); save(); renderAll();
+        });
+        activityList.appendChild(li);
+      }
+    }
+
+    // stats and charts
+    function calcTotals(){
+      const totals = activities.reduce((acc,a)=> { acc.duration += a.duration; acc.calories += a.calories; acc.count++; return acc; }, { duration:0, calories:0, count:0});
+      totalMinutesEl.textContent = totals.duration + ' min';
+      totalCaloriesEl.textContent = totals.calories + ' kcal';
+      totalSessionsEl.textContent = totals.count;
+      sideSessions.textContent = totals.count; sideMins.textContent = totals.duration; sideKcal.textContent = totals.calories;
+    }
+
+    function build7Days(){
+      // returns array of {key:'YYYY-MM-DD', short:'Mon', value:minutes}
+      const days = [];
+      for(let i=6; i>=0; i--){
+        const dt = new Date(); dt.setDate(dt.getDate()-i);
+        const key = dt.toISOString().slice(0,10);
+        const short = dt.toLocaleDateString(undefined,{weekday:'short'});
+        days.push({ key, short, value:0 });
+      }
+      for(const a of activities){
+        const idx = days.findIndex(d => d.key === a.date);
+        if(idx >= 0) days[idx].value += a.duration;
+      }
+      return days;
+    }
+
+    function drawLineChart(){
+      const data = build7Days();
+      const w = 700; const h = 140;
+      const max = Math.max(...data.map(d=>d.value), 10);
+      const step = (w - 20) / (data.length - 1);
+      const points = data.map((d,i) => `${10 + i*step},${h - 10 - (d.value/max)*(h-20)}`).join(' ');
+      const color = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#34d399';
+      const gradA = hexToRgba(color,0.6); const gradB = hexToRgba(color,0.05);
+      const svg = `
+        <svg viewBox="0 0 ${w} ${h}" class="line" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="g" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stop-color="${gradA}" />
+              <stop offset="100%" stop-color="${gradB}" />
+            </linearGradient>
+          </defs>
+          <polyline fill="none" stroke="${color}" stroke-width="3" points="${points}" stroke-linecap="round" stroke-linejoin="round" />
+          <polygon points="${points} ${w},${h} 0,${h}" fill="url(#g)" opacity="0.6" />
+          ${data.map((d,i)=>`<text x="${10 + i*step}" y="${h-4}" font-size="10" fill="${getComputedStyle(document.documentElement).getPropertyValue('--muted')}" text-anchor="middle">${d.short}</text>`).join('')}
+        </svg>`;
+      lineWrap.innerHTML = svg;
+    }
+
+    function drawBarChart(){
+      const data = build7Days();
+      const max = Math.max(...data.map(d=>d.value),1);
+      barChart.innerHTML = '';
+      for(const d of data){
+        const el = document.createElement('div'); el.style.flex='1'; el.style.display='flex'; el.style.flexDirection='column'; el.style.alignItems='center';
+        const bar = document.createElement('div'); bar.style.width='100%'; bar.style.height = (d.value/max*100)+'%'; bar.style.borderRadius='8px 8px 0 0'; bar.style.background = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+        bar.title = d.value + ' min';
+        const lbl = document.createElement('div'); lbl.textContent = d.short; lbl.className = 'small muted'; lbl.style.marginTop='8px';
+        el.appendChild(bar); el.appendChild(lbl); barChart.appendChild(el);
+      }
+    }
+
+    function calcInsights(){
+      const data = build7Days();
+      const total = data.reduce((s,d)=>s + d.value,0);
+      weekTotalEl.textContent = total;
+      const best = data.reduce((b,d)=> d.value > b.value ? d : b, data[0] || { short:'-', value:0 });
+      mostActiveEl.textContent = `Most active day: ${best.short} (${best.value} min)`;
+      const avg = activities.length ? Math.round(activities.reduce((s,a)=>s+a.duration,0)/activities.length) : 0;
+      avgSessionEl.textContent = `Average session length: ${avg} min`;
+    }
+
+    function renderRecentMini(){
+      recentMini.innerHTML = '';
+      const rec = activities.slice(0,6);
+      if(rec.length === 0){ recentMini.innerHTML = '<div class="small muted">No recent activities</div>'; return; }
+      for(const r of rec){
+        const row = document.createElement('div'); row.style.display='flex'; row.style.justifyContent='space-between'; row.style.alignItems='center';
+        row.innerHTML = `<div style="font-size:13px">${escapeHtml(r.type)} · ${r.duration} min</div><div class="small muted">${r.date}</div>`;
+        recentMini.appendChild(row);
+      }
+    }
+
+    // UI refresh
+    function renderAll(){
+      // sync profile display
+      greeting.textContent = 'Hey, ' + (profile.name || 'Student');
+      if(profile.avatar){ miniAvatar.style.backgroundImage = `url(${profile.avatar})`; miniAvatar.style.backgroundSize='cover'; miniAvatar.style.backgroundPosition='center'; } else { miniAvatar.style.backgroundImage = 'none'; miniAvatar.textContent = 'FT'; }
+      pname.value = profile.name; pweight.value = profile.weight; pheight.value = profile.height; pavatar.value = profile.avatar || '';
+
+      calcTotals(); renderActivityList(); drawLineChart(); drawBarChart(); calcInsights(); renderRecentMini();
+    }
+
+    // profile save/reset
+    function saveProfile(e){
+      e && e.preventDefault();
+      profile.name = pname.value || 'Student';
+      profile.weight = Number(pweight.value) || 65;
+      profile.height = Number(pheight.value) || 170;
+      profile.avatar = pavatar.value || '';
+      saveProfileToStorage();
+      renderAll();
+      alert('Profile saved');
+    }
+    function resetProfile(){
+      if(!confirm('Reset profile to defaults?')) return;
+      profile = { name:'Student', weight:65, height:170, avatar:'' };
+      saveProfileToStorage(); renderAll();
+    }
+    function updateAvatarPreview(){ avatarPreview.style.backgroundImage = pavatar.value ? `url(${pavatar.value})` : 'none'; avatarPreview.style.backgroundSize='cover'; avatarPreview.style.backgroundPosition='center'; }
+
+    // clear all
+    function handleClearAll(){
+      if(!confirm('Clear all activities? This cannot be undone.')) return;
+      activities = []; save(); renderAll();
+    }
+
+    // utility
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+    function hexToRgba(hex, a){
+      hex = hex.replace('#','').trim();
+      if(hex.length === 3) hex = hex.split('').map(h=>h+h).join('');
+      const bigint = parseInt(hex,16); const r = (bigint >> 16) & 255; const g = (bigint >> 8) & 255; const b = bigint & 255;
+      return `rgba(${r},${g},${b},${a})`;
+    }
+
+    // time display
+    setInterval(()=> nowTime.textContent = new Date().toLocaleString(), 1000);
+
+    // expose simple debug for dev console
+    window.FT = {
+      get activities(){ return activities; },
+      set activities(v){ activities = v; save(); renderAll(); },
+      get profile(){ return profile; },
+      save, saveProfileToStorage
+    };
+
+    // initial load
+    init();
+  })();
+  </script>
+</body>
+</html>
